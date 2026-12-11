@@ -16,6 +16,9 @@ label{display:flex;gap:.7rem;align-items:center;background:var(--box);border:2px
 label:has(:checked){border-color:var(--go);border-width:3px}
 input[type=radio],input[type=checkbox]{width:1.4rem;height:1.4rem;flex:none;accent-color:var(--go)}
 textarea{width:100%;font:inherit;color:inherit;background:var(--box);border:2px solid var(--line);border-radius:10px;padding:.8rem}
+#tone{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.45rem}
+#tone label{margin:0}
+#tone-help{font-size:.95rem;margin:0 0 .5rem}
 button{width:100%;font:inherit;font-weight:700;padding:.9rem;margin-top:.8rem;border-radius:10px;border:2px solid var(--go);background:var(--go);color:var(--on)}
 button.sub{background:transparent;color:var(--go)}
 #msg{font-weight:700;min-height:1.6em}
@@ -29,62 +32,258 @@ button.sub{background:transparent;color:var(--go)}
 <label><input type="checkbox" id="pv">본사업이 어려우면 민자사업으로라도 빨리 해 주세요</label>
 <h2>내 이야기 한마디 (안 써도 됩니다)</h2>
 <textarea id="own" maxlength="300" rows="3" placeholder="예: 병원에 갈 때 버스를 두 번 탑니다."></textarea>
+<h2 id="tone-heading">말투 (여러 개 선택 가능)</h2>
+<p id="tone-help">여러 개를 고르면 문단마다 섞어 씁니다. 고르지 않으면 자동으로 섞습니다.</p>
+<div id="tone" role="group" aria-labelledby="tone-heading" aria-describedby="tone-help"></div>
 <button id="make">의견서 만들기</button>
 <p id="msg" role="status"></p>
 <textarea id="out" rows="14" aria-label="만든 의견서"></textarea>
 <button class="sub" id="copy">글 복사하기</button>
 </main>
 <script>
-const WHY=[
-["지하철역이 멀고 교통이 소외됐어요",["계양은 오랫동안 철도교통에서 소외되어 왔습니다.","효성동과 서운동 일대는 가까운 지하철역이 없어 불편이 큽니다.","지하철을 타려면 먼저 버스부터 타야 하는 곳이 많습니다."]],
-["개발로 사람이 늘어나요",["계양테크노밸리 개발로 늘어날 교통수요를 미리 대비해야 합니다.","새 주택이 들어선 뒤에 교통 대책을 세우면 늦습니다.","집을 짓는 만큼 철길도 함께 계획해 주셔야 합니다."]],
-["GTX와는 역할이 달라요",["GTX-D는 급행철도라서 생활 노선인 대장홍대선을 대신할 수 없습니다.","멀리 빠르게 가는 GTX와 별개로 동네에서 타는 철도가 필요합니다.","GTX 반영은 반갑지만 일상을 이어 줄 노선도 있어야 합니다."]],
-["어르신·학생 이동이 힘들어요",["운전하기 어려운 어르신과 학생에게는 지하철이 꼭 필요합니다.","병원과 학교에 가는 길이 지금보다 편해져야 합니다.","누구나 쉽게 이동할 수 있는 교통수단을 마련해 주십시오."]],
-["도로 혼잡을 줄여야 해요",["철도가 생기면 자가용 이용과 도로 혼잡을 줄일 수 있습니다.","늘어나는 차량을 도로만으로 감당하기는 어렵습니다.","막히는 도로의 부담을 나눌 철길이 필요합니다."]],
-["원도심도 함께 발전해야 해요",["신도시와 원도심이 철도로 이어져 함께 발전해야 합니다.","경제성만이 아니라 지역 균형발전도 살펴 주십시오.","역이 생기면 침체된 동네에 활력이 돌 것입니다."]],
-["너무 오래 기다렸어요",["청라 방면 연장은 2021년에 이어 또다시 추가검토에 머물렀습니다.","주민들은 오랜 시간 기다려 왔으며 더는 미뤄서는 안 됩니다.","28만 5천 명이 넘는 서명에 담긴 바람을 외면하지 말아 주십시오."]]];
-const MORE=[
-"역까지 가는 데부터 시간이 걸리면 출퇴근과 통학의 부담은 날마다 쌓입니다. 비나 눈이 오는 날, 늦은 밤에는 그 불편이 더 크게 느껴질 수밖에 없습니다.",
-"교통망은 한번 계획해서 완성하기까지 오랜 시간이 걸립니다. 입주가 끝나고 도로가 붐빈 뒤에 논의를 시작하면 그동안의 불편은 고스란히 주민의 몫이 됩니다.",
-"두 철도는 정차하는 곳과 쓰임새가 다릅니다. 가까운 역에서 타고 내리는 생활 노선이 있어야 광역급행철도의 효과도 더 많은 주민에게 닿을 수 있습니다.",
-"버스를 갈아타고 오래 서서 가는 일은 몸이 불편한 분들에게 큰 어려움입니다. 이동이 힘들면 병원 진료나 바깥 활동까지 미루게 될 수 있습니다.",
-"도로를 넓히는 것만으로는 늘어나는 이동을 감당하는 데 한계가 있습니다. 철도는 정해진 시간에 많은 사람을 옮길 수 있어 길 위의 부담을 덜어 줍니다.",
-"교통이 편리해야 사람이 찾아오고 가게와 일자리도 살아납니다. 새로 개발되는 곳뿐 아니라 오래 살아온 동네에도 같은 기회가 주어져야 합니다.",
-"계획에 이름만 올라 있고 실제 추진이 늦어진다면 주민의 실망은 커질 수밖에 없습니다. 이번에는 언제, 어떻게 추진할지 분명한 길을 보여 주시기 바랍니다."];
-const MORE2=["집에서 역까지, 다시 직장까지 갈아타는 시간이 길어지면 가족과 보낼 저녁이 줄어듭니다. 가까운 역 하나가 주민의 하루를 크게 바꿀 수 있습니다.", "사람이 늘어난 만큼 아침마다 버스 정류장과 도로가 붐빌까 걱정됩니다. 입주 시기와 철도 개통 사이의 공백이 최대한 짧아지도록 지금 결정해 주십시오.", "빠른 급행만 있고 가까운 역이 없다면 급행역까지 가는 일이 또 하나의 숙제가 됩니다. 두 노선이 서로의 빈틈을 채울 수 있게 해 주십시오.", "혼자 운전할 수 없는 사람에게 대중교통은 바깥세상과 이어지는 길입니다. 가족의 도움 없이도 필요한 곳에 다녀올 수 있어야 합니다.", "길에서 보내는 시간이 길수록 연료비와 피로가 함께 늘어납니다. 철도라는 선택지가 생기면 꼭 차를 써야 하는 분들의 길도 한결 나아질 것입니다.", "어느 동네에 사느냐에 따라 이동의 기회가 크게 달라져서는 안 됩니다. 원도심 주민도 발전을 체감할 수 있는 계획을 세워 주십시오.", "기다림이 길어질수록 이 지역에서 미래를 계획하는 사람들의 고민도 깊어집니다. 다음 계획으로 또 넘기지 말고 이번에 답을 주시기 바랍니다."];
-const COMMON=[
-"철도는 단순히 빠른 교통수단이 아니라 일터와 학교, 병원과 집을 이어 주는 생활의 기반입니다. 지금의 이용객 수만 볼 것이 아니라 앞으로 이 지역에서 살아갈 사람들과 달라질 도시의 모습까지 내다보고 판단해 주시기 바랍니다.",
-"추가검토라는 결정만으로는 주민들이 앞날을 계획하기 어렵습니다. 사업을 추진하려면 어떤 조건이 필요한지 알기 쉽게 설명해 주시고, 관계 지방자치단체와 협력해 그 조건을 풀어 갈 방법을 함께 찾아 주십시오.",
-"대장홍대선이 청라까지 이어지면 계양과 서울을 오가는 길의 선택지가 넓어질 것입니다. 주민의 하루하루에 직접 닿는 문제인 만큼 현장의 목소리를 충분히 듣고 신중하게 다시 살펴 주시기를 바랍니다."];
-const $=id=>document.getElementById(id);
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
-function add(box,type,name,text,i){const l=document.createElement("label"),c=document.createElement("input");c.type=type;c.name=name;c.value=i;l.append(c,text);box.append(l)}
-WHY.forEach((w,i)=>add($("why"),"checkbox","why",w[0],i));
-let r=Math.floor(Math.random()*24);
-const turn=a=>a[r%a.length];
-$("make").onclick=()=>{
- r++;
- const why=[...document.querySelectorAll("[name=why]:checked")];
- if(!why.length){$("msg").textContent="이유를 먼저 눌러 주세요.";return}
- const intro=turn(["대장홍대선 청라연장이 추가검토에 그쳤다는 소식에 아쉬운 마음이 컸습니다.","대장홍대선 청라연장이 본사업에 반영되기를 바라며 의견을 드립니다.","청라까지 이어지는 대장홍대선이 필요하다고 생각해 펜을 들었습니다.","국가철도망 계획안을 보고 대장홍대선 청라연장에 관해 말씀드리고자 합니다.","대장홍대선 청라연장을 다시 한번 살펴 주시기를 바라는 마음으로 글을 올립니다.","이번 계획안에서 대장홍대선 청라연장이 뒤로 밀린 점이 안타깝습니다.","국토교통부에 대장홍대선 청라연장의 필요성을 전하고 싶습니다.","대장홍대선이 청라까지 연결되기를 바라는 이유를 적어 봅니다."]);
- let ask=turn(["대장홍대선 청라연장을 제5차 국가철도망 구축계획의 본사업으로 반영해 주십시오.","청라연장을 추가검토가 아닌 본사업에 포함해 주시기를 부탁드립니다.","최종 계획에서는 대장홍대선 청라연장을 꼭 본사업으로 정해 주시기 바랍니다."]);
- if($("st").checked)ask+=" "+pick(["효성역과 작전서운역도 신설해 주십시오.","아울러 효성역·작전서운역 설치를 요청합니다."]);
- if($("pv").checked)ask+=" "+pick(["본사업 반영이 어렵다면 추가검토 사업이라도 민자 방식으로 빠르게 추진해 주십시오.","당장 본사업이 힘들 경우 민자 유치를 포함해 착수를 앞당겨 주시기 바랍니다."]);
- const end=turn(["바쁘시더라도 주민의 의견을 꼼꼼히 읽고 최종 계획에 반영해 주시기를 간곡히 부탁드립니다.","이 바람이 최종 확정·고시에 담길 수 있도록 다시 한번 살펴 주시기 바랍니다."]);
- const order=mix(why.map(c=>+c.value)),commons=COMMON.map((x,k)=>COMMON[(k+r)%COMMON.length]),own=$("own").value.trim();
- const sets=order.map(i=>mix([0,1].map(k=>WHY[i][1][(r+k)%3])));
- const build=(n,more,extra)=>[intro,own,...order.map((i,k)=>sets[k].slice(0,n).join(" ")+(k<more?" "+(r%2?MORE2:MORE)[i]:"")),...commons.slice(0,extra),ask,end].filter(Boolean).join("\n\n");
- let n=2,more=order.length,extra=1,text=build(n,more,extra);
- while(text.length>1500&&(more||n>1||extra)){if(more>2)more--;else if(n>1)n--;else if(extra)extra--;else more--;text=build(n,more,extra)}
- while(text.length<550&&extra<COMMON.length)text=build(n,more,++extra);
- const o=$("out");
- o.blur();$("own").blur();
- o.value=text;
- o.style.height="auto";o.style.height=o.scrollHeight+4+"px";
- o.scrollTop=0;
- $("msg").textContent="의견서 작성되었습니다. 공백 포함 "+text.length+"자입니다. 아래 글을 읽어 보세요.";
- $("msg").scrollIntoView();
+// 각 문장 끝에 {습니다체|해요체}를 적는다.
+const TONES = {
+  formal: {
+    label: "격식 있게",
+    intro: ["제5차 국가철도망 구축계획안에는 대장홍대선 청라연장이 추가검토 사업으로 {제시됐습니다|제시됐어요}.", "대장홍대선 청라연장은 주민의 생활권을 잇는 철도 사업으로 추진할 필요가 {있습니다|있어요}."],
+    request: ["대장홍대선 청라연장을 제5차 국가철도망 구축계획의 본사업으로 반영해 {주시기 바랍니다|주세요}.", "제5차 국가철도망 구축계획 확정 시 대장홍대선 청라연장을 본사업에 포함해 {주십시오|주세요}."],
+    stations: ["연장 구간에 효성역과 작전서운역을 신설해 {주시기 바랍니다|주세요}.", "연장 계획에 효성역과 작전서운역의 신설을 함께 반영해 {주십시오|주세요}."],
+    private: ["본사업 반영이 어려운 경우, 민간투자사업 방식을 활용해 추진 일정을 앞당겨 {주시기 바랍니다|주세요}.", "본사업에 포함하기 어렵다면 민자 유치를 통해 조기에 추진하는 방안을 검토해 {주십시오|주세요}."],
+    closing: ["최종 계획을 확정하는 과정에서 주민 의견을 충분히 검토해 {주시기 바랍니다|주세요}.", "의견을 검토해 주셔서 {감사합니다|감사해요}. 최종 결정의 근거와 향후 일정도 주민에게 알려 {주시기 바랍니다|주세요}."]
+  },
+  plain: {
+    label: "쉽고 편하게",
+    intro: ["대장홍대선이 청라까지 이어지면 집과 일터를 오가는 길이 지금보다 편해질 수 {있습니다|있어요}.", "국가철도망 계획안을 보니 대장홍대선이 청라까지 올 수 있을지 아직 분명하지 {않습니다|않아요}."],
+    request: ["대장홍대선이 청라까지 이어지도록 제5차 국가철도망 구축계획의 본사업에 넣어 {주십시오|주세요}.", "제5차 국가철도망 구축계획을 확정할 때 대장홍대선 청라연장을 본사업으로 정해 {주십시오|주세요}."],
+    stations: ["효성역과 작전서운역도 만들어 {주십시오|주세요}.", "효성동과 서운동에서도 가까운 역을 이용할 수 있게 효성역과 작전서운역을 만들어 {주십시오|주세요}."],
+    private: ["본사업으로 넣기 어렵다면 민자사업으로라도 빨리 시작해 {주십시오|주세요}.", "본사업 반영이 어렵다면 민간 자금을 활용해서라도 사업을 앞당겨 {주십시오|주세요}."],
+    closing: ["현장에서 얼마나 불편한지도 한 번 더 살펴봐 {주십시오|주세요}. 읽어 주셔서 {감사합니다|감사해요}.", "계획이 정해지면 앞으로 어떻게 진행되는지도 주민들이 알기 쉽게 알려 {주십시오|주세요}."]
+  },
+  firm: {
+    label: "단호하게",
+    intro: ["대장홍대선 청라연장이 또다시 추가검토에 머무르면 주민의 교통 불편은 {계속됩니다|계속돼요}.", "대장홍대선 청라연장은 이번 국가철도망 구축계획에서 결론을 내려야 할 {과제입니다|과제예요}."],
+    request: ["제5차 국가철도망 구축계획의 본사업에 대장홍대선 청라연장을 반드시 포함해 {주십시오|주세요}.", "대장홍대선 청라연장을 더 미루지 말고 제5차 국가철도망 구축계획의 본사업으로 확정해 {주십시오|주세요}."],
+    stations: ["연장 구간에 효성역과 작전서운역도 반드시 신설해 {주십시오|주세요}.", "효성역과 작전서운역 신설을 연장 계획에 명확히 담아 {주십시오|주세요}."],
+    private: ["본사업 반영이 어렵다면 민자사업으로라도 즉시 추진에 나서 {주십시오|주세요}.", "본사업으로 추진하기 어렵다면 민간투자 방식을 검토해 착수 일정을 앞당겨 {주십시오|주세요}."],
+    closing: ["이번에는 주민들이 추진 여부와 일정을 분명히 알 수 있도록 답해 {주십시오|주세요}.", "주민들의 교통 불편이 더 길어지지 않도록 최종 결정에 책임 있게 임해 {주십시오|주세요}."]
+  },
+  earnest: {
+    label: "간곡하게",
+    intro: ["대장홍대선이 청라까지 이어지길 오래 기다려 온 주민의 마음도 살펴 {주셨으면 합니다|주셨으면 좋겠어요}.", "대장홍대선 청라연장이 추가검토에 머물렀다는 소식이 {아쉬웠습니다|아쉬웠어요}. 이번에는 주민들이 기다려 온 사정도 헤아려 {주셨으면 합니다|주셨으면 좋겠어요}."],
+    request: ["대장홍대선 청라연장이 제5차 국가철도망 구축계획의 본사업에 꼭 담길 수 있도록 간곡히 {부탁드립니다|부탁드려요}.", "오래 기다려 온 주민의 바람을 헤아려 제5차 국가철도망 구축계획에 대장홍대선 청라연장을 본사업으로 반영해 {주시기를 바랍니다|주시면 좋겠어요}."],
+    stations: ["가까운 역을 기다리는 주민들을 위해 효성역과 작전서운역도 함께 만들어 주시기를 {부탁드립니다|부탁드려요}.", "효성역과 작전서운역에서 주민들이 지하철을 이용할 수 있도록 두 역의 신설도 살펴 {주시기 바랍니다|주세요}."],
+    private: ["본사업에 담기 어렵다면 주민의 기다림이 더 길어지지 않도록 민자사업으로라도 서둘러 주시기를 {부탁드립니다|부탁드려요}.", "본사업 반영이 어렵더라도 민간투자사업으로 추진을 앞당길 길을 꼭 찾아 {주셨으면 합니다|주셨으면 좋겠어요}."],
+    closing: ["주민들이 하루하루 겪는 불편을 한 번 더 헤아려 주시면 {감사하겠습니다|감사할 것 같아요}.", "바쁜 가운데 주민의 이야기를 읽어 주셔서 {감사합니다|감사해요}. 이번 결정이 주민의 일상에 좋은 변화로 이어지기를 {바랍니다|바라요}."]
+  }
+};
+
+const REASONS = [
+  {
+    label: "지하철역이 멀고 교통이 소외됐어요",
+    lead: {
+      formal: ["계양은 철도 접근성이 낮아 주민들의 대중교통 이용에 제약이 {있습니다|있어요}.", "효성동과 서운동 일대는 가까운 지하철역이 없어 철도 이용에 불편이 {큽니다|커요}."],
+      plain: ["지하철을 타려면 집에서 버스부터 타고 나가야 하는 곳이 {많습니다|많아요}.", "효성동과 서운동에서는 지하철역에 가는 데부터 시간이 {걸립니다|걸려요}."],
+      firm: ["계양의 철도 접근성 문제를 더 미뤄서는 안 {됩니다|돼요}.", "가까운 역이 없는 효성동과 서운동의 교통 공백을 해소해야 {합니다|해요}."],
+      earnest: ["역에 한 번 가는 데도 시간을 내야 하는 주민들의 일상을 살펴 {주셨으면 합니다|주셨으면 좋겠어요}.", "집 가까이에서 지하철을 탈 수 있기를 바라는 효성동과 서운동 주민의 마음을 헤아려 {주십시오|주세요}."]
+    },
+    detail: ["역까지 가는 데 시간이 걸리면 출퇴근과 통학 부담이 날마다 {쌓입니다|쌓여요}. 비나 눈이 오는 날, 늦은 밤에는 그 불편이 더 크게 {느껴집니다|느껴져요}.", "지하철을 타기까지 갈아타는 시간이 길수록 길에서 보내는 시간도 {늘어납니다|늘어나요}. 가까운 역이 생기면 주민들이 매일 쓰는 이동 시간을 줄일 수 {있습니다|있어요}."]
+  },
+  {
+    label: "개발로 사람이 늘어나요",
+    lead: {
+      formal: ["계양테크노밸리 개발에 따라 늘어날 교통수요에 미리 대비해야 {합니다|해요}.", "주택 공급 계획과 함께 입주 이후의 철도 이용 수요도 반영할 필요가 {있습니다|있어요}."],
+      plain: ["집을 새로 짓는 만큼 그곳에서 살아갈 사람들이 다닐 길도 함께 마련해야 {합니다|해요}.", "계양테크노밸리에 입주하는 사람이 늘면 아침마다 오가는 사람도 {많아집니다|많아져요}."],
+      firm: ["입주가 끝난 뒤에 교통 대책을 논의하면 {늦습니다|늦어요}.", "계양테크노밸리 개발에 맞춘 철도 계획을 지금 마련해야 {합니다|해요}."],
+      earnest: ["새로 이사 오는 분들과 지금 사는 주민 모두 걱정 없이 다닐 수 있는 길을 마련해 {주셨으면 합니다|주셨으면 좋겠어요}.", "사람이 늘어난 뒤 주민들이 오랫동안 불편을 견디지 않도록 지금부터 함께 살펴 {주십시오|주세요}."]
+    },
+    detail: ["철도는 계획을 세우고 개통하기까지 오랜 시간이 {걸립니다|걸려요}. 입주 시기와 철도 개통 사이의 공백을 줄이려면 사업을 미리 준비해야 {합니다|해요}.", "출근 시간대 도로와 버스에 이동이 몰리면 기존 주민도 영향을 {받습니다|받아요}. 입주가 시작되기 전에 어떤 교통수단을 늘릴지 결정할 필요가 {있습니다|있어요}."]
+  },
+  {
+    label: "GTX와는 역할이 달라요",
+    lead: {
+      formal: ["광역급행철도인 GTX-D와 생활권 중심의 대장홍대선은 정차역과 이용 목적이 {다릅니다|달라요}.", "GTX-D의 광역 이동 기능과 함께 생활권 안에서 자주 이용할 철도망이 {필요합니다|필요해요}."],
+      plain: ["먼 곳에 빨리 가는 GTX도 반갑고, 동네에서 바로 탈 수 있는 지하철도 {필요합니다|필요해요}.", "멀리 가는 급행과 매일 장을 보거나 학교에 갈 때 타는 지하철은 쓰임새가 {다릅니다|달라요}."],
+      firm: ["GTX-D가 반영되더라도 가까운 지하철역이 필요한 문제는 {남습니다|남아요}.", "광역급행철도만으로 동네의 일상적인 이동 수요까지 해결할 수는 {없습니다|없어요}."],
+      earnest: ["먼 길을 빨리 가는 것만큼 집 가까이에서 열차에 오르는 일도 중요하게 살펴 {주십시오|주세요}.", "GTX의 혜택이 주민의 일상에도 닿도록 동네와 급행역을 이어 줄 노선이 마련되기를 {바랍니다|바라요}."]
+    },
+    detail: ["가까운 역에서 타고 내릴 수 있어야 짧은 거리도 철도로 이동하고 필요할 때 급행 노선으로 갈아탈 수 {있습니다|있어요}.", "급행역이 멀면 열차를 타고 아낀 시간을 역까지 가는 데 다시 쓰게 {됩니다|돼요}. 생활 노선이 함께 있어야 두 철도의 장점을 살릴 수 {있습니다|있어요}."]
+  },
+  {
+    label: "어르신·학생 이동이 힘들어요",
+    lead: {
+      formal: ["자가용 이용이 어려운 어르신과 학생에게는 가까운 철도역이 {필요합니다|필요해요}.", "철도 접근성이 개선되면 어르신과 학생이 병원과 학교를 오가기 {수월해집니다|수월해져요}."],
+      plain: ["병원에 다니는 어르신이나 학교에 가는 학생도 집 가까이에서 지하철을 타면 {좋겠습니다|좋겠어요}.", "차를 몰 수 없는 분들은 버스를 여러 번 갈아타는 것만으로도 힘이 {듭니다|들어요}."],
+      firm: ["직접 운전하기 어려운 주민도 필요한 곳에 스스로 갈 수 있어야 {합니다|해요}.", "어르신과 학생이 겪는 이동 불편을 줄일 교통수단을 마련해야 {합니다|해요}."],
+      earnest: ["학교와 병원을 오가는 길이 조금이라도 편해지도록 어르신과 학생의 입장도 헤아려 {주십시오|주세요}.", "이동이 힘들어 외출을 미루는 분들도 가까운 역에서 편히 출발할 수 있기를 {바랍니다|바라요}."]
+    },
+    detail: ["버스를 갈아타고 오래 서서 가는 일은 몸이 불편한 분들에게 큰 {부담입니다|부담이에요}. 이동이 힘들면 병원 진료나 바깥 활동을 미루게 될 수 {있습니다|있어요}.", "혼자 운전할 수 없는 주민에게는 가까운 대중교통이 {중요합니다|중요해요}. 가족의 일정에 맞추지 않고도 필요한 곳에 오갈 수 있으면 생활의 선택지가 {늘어납니다|늘어나요}."]
+  },
+  {
+    label: "도로 혼잡을 줄여야 해요",
+    lead: {
+      formal: ["철도 이용이 늘면 자가용 통행 수요를 분산하고 도로 혼잡도 줄일 수 {있습니다|있어요}.", "상습적인 도로 혼잡을 완화하려면 철도를 통한 이동 수단의 분산이 {필요합니다|필요해요}."],
+      plain: ["아침저녁으로 차가 몰리는 길에서 시간을 줄일 방법이 {필요합니다|필요해요}.", "차를 두고도 출근할 수 있도록 기차로 갈 수 있는 길이 생기면 {좋겠습니다|좋겠어요}."],
+      firm: ["늘어나는 차량을 도로만으로 감당하기에는 한계가 {있습니다|있어요}.", "출퇴근 때마다 막히는 도로의 부담을 나눌 철도를 마련해야 {합니다|해요}."],
+      earnest: ["정체 속에서 하루를 시작하고 마치는 주민들이 다른 길을 선택할 수 있도록 {도와주십시오|도와주세요}.", "차가 막혀 길에서 보내는 시간이 조금이라도 줄어들 수 있도록 철도 연결을 살펴 {주시기를 바랍니다|주시면 좋겠어요}."]
+    },
+    detail: ["철도는 정해진 시간에 여러 사람을 함께 옮길 수 {있습니다|있어요}. 매일 자동차로 이동하던 분들이 철도를 이용하면 도로에 한꺼번에 몰리는 차량을 줄이는 데 도움이 {됩니다|돼요}.", "정체가 길어지면 이동 시간과 연료비 부담도 {커집니다|커져요}. 철도라는 선택지가 생기면 업무나 돌봄 때문에 꼭 차를 써야 하는 분들도 도로를 이용하기 한결 {수월해집니다|수월해져요}."]
+  },
+  {
+    label: "원도심도 함께 발전해야 해요",
+    lead: {
+      formal: ["신도시와 원도심을 잇는 철도망은 지역 균형발전에 기여할 수 {있습니다|있어요}.", "철도 계획을 평가할 때 원도심 주민의 교통 접근성과 지역 간 연결 효과도 고려해야 {합니다|해요}."],
+      plain: ["새로 생기는 동네만큼 오래된 동네에도 오가기 편한 길이 {필요합니다|필요해요}.", "오래 살아온 동네에서도 역을 편하게 이용할 수 있다면 동네에 활력이 돌 {것입니다|거예요}."],
+      firm: ["원도심 주민도 새로 개발되는 지역과 함께 철도 연결의 혜택을 받아야 {합니다|해요}.", "교통망이 새로 개발되는 곳에 집중되면 원도심과의 이동 격차가 더 {벌어집니다|벌어져요}."],
+      earnest: ["오랫동안 지금의 동네를 지켜 온 주민들도 교통이 나아지는 변화를 느끼기를 {바랍니다|바라요}.", "원도심의 작은 가게와 골목에도 사람이 쉽게 오갈 수 있도록 살펴 주시면 {감사하겠습니다|감사할 것 같아요}."]
+    },
+    detail: ["교통이 편리해지면 오가는 사람이 늘고 가게나 일터에 접근하기도 {쉬워집니다|쉬워져요}. 원도심과 새로 개발되는 지역을 함께 연결하면 서로의 생활권이 {넓어집니다|넓어져요}.", "어느 동네에 사느냐에 따라 일자리와 생활시설을 오갈 기회가 크게 달라져서는 안 {됩니다|돼요}. 원도심 주민의 이동 기회까지 계획에 담아야 {합니다|해요}."]
+  },
+  {
+    label: "너무 오래 기다렸어요",
+    lead: {
+      formal: ["청라 방면 연장은 2021년에 이어 다시 추가검토로 {남았습니다|남았어요}.", "연장 사업을 오래 논의해 온 만큼 이번 계획에서는 추진 여부를 명확하게 결정할 필요가 {있습니다|있어요}."],
+      plain: ["대장홍대선이 청라까지 오기를 기다린 시간이 너무 {깁니다|길어요}.", "2021년에 이어 이번에도 추가검토라는 답을 보니 언제 추진될지 알기 {어렵습니다|어려워요}."],
+      firm: ["오랫동안 논의해 온 청라연장 문제를 다음 계획으로 다시 넘겨서는 안 {됩니다|돼요}.", "주민이 오랫동안 기다려 온 만큼 이번에는 추진 여부를 분명히 밝혀야 {합니다|해요}."],
+      earnest: ["오래 기다린 주민들과 28만 5천 명이 넘는 서명에 담긴 바람을 헤아려 {주십시오|주세요}.", "철도가 생기기를 바라며 기다린 주민들이 이번에는 구체적인 답을 들을 수 있기를 {바랍니다|바라요}."]
+    },
+    detail: ["계획에 이름이 올라 있어도 추진 시점을 알 수 없으면 주민들은 이사나 통근 같은 일을 계획하기 {어렵습니다|어려워요}. 언제 어떤 절차를 밟을지 알려 {주시기 바랍니다|주세요}.", "결정이 길어질수록 주민들은 같은 문제로 다시 목소리를 내야 {합니다|해요}. 논의가 멈추지 않도록 추진 조건과 다음 일정을 구체적으로 알려 {주십시오|주세요}."]
+  }
+];
+
+const CONTEXT = [
+  "철도는 일터와 학교, 병원과 집을 이어 주는 생활의 {기반입니다|기반이에요}. 지금의 이용 수요와 함께 이 지역에서 앞으로 살아갈 사람들의 이동도 고려해 {주시기 바랍니다|주세요}.",
+  "사업 추진에 필요한 조건을 주민들이 알기 쉽게 설명해 주시고, 관계 지방자치단체가 협력해 그 조건을 갖출 방법을 찾아 {주십시오|주세요}.",
+  "대장홍대선이 청라까지 이어지면 계양과 서울을 오가는 방법이 다양해질 {것입니다|거예요}. 계획을 살필 때 실제로 주민들이 언제 어디로 움직이는지도 함께 확인해 {주시기 바랍니다|주세요}.",
+  "노선이 생긴 뒤 이용할 주민의 입장에서 계획을 살펴 {주셨으면 합니다|주셨으면 좋겠어요}. 기존 버스와 어떻게 갈아타는지, 걸어서 역에 닿기 쉬운지도 함께 검토해 {주시기 바랍니다|주세요}."
+];
+
+const LAYOUTS = [
+  ["intro", "own", "reasons", "context", "request", "closing"],
+  ["request", "intro", "own", "reasons", "context", "closing"],
+  ["own", "reasons", "intro", "context", "request", "closing"]
+];
+
+const MIN_LENGTH = 550;
+const MAX_LENGTH = 1500;
+const HAEYO_CHANCE = 1 / 6;
+const $ = id => document.getElementById(id);
+const randomIndex = length => Math.floor(Math.random() * length);
+const pick = values => values[randomIndex(values.length)];
+
+function shuffle(values) {
+  const shuffled = [...values];
+  for (let last = shuffled.length - 1; last > 0; last--) {
+    const index = randomIndex(last + 1);
+    [shuffled[last], shuffled[index]] = [shuffled[index], shuffled[last]];
+  }
+  return shuffled;
+}
+
+function applyEnding(template, ending) {
+  return template.replace(/\{([^{}|]+)\|([^{}|]+)\}/g, (_, formal, haeyo) => ending === "haeyo" ? haeyo : formal);
+}
+
+function addCheckbox(container, name, value, text) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.name = name;
+  input.value = value;
+  label.append(input, text);
+  container.append(label);
+}
+
+function checkedValues(name) {
+  return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`), input => input.value);
+}
+
+function makeDraft({ reasonIds, tones, own, includeStations, includePrivate }) {
+  const ending = Math.random() < HAEYO_CHANCE ? "haeyo" : "formal";
+  const writeParagraph = template => applyEnding(template, ending);
+  const order = pick(LAYOUTS);
+  const allowedTones = tones.length ? tones : Object.keys(TONES);
+  let remainingTones = [];
+  function nextTone() {
+    if (!remainingTones.length) remainingTones = shuffle(allowedTones);
+    return remainingTones.pop();
+  }
+
+  const sections = {
+    intro: () => [writeParagraph(pick(TONES[nextTone()].intro))],
+    own: () => own ? [own] : [],
+    reasons: () => shuffle(reasonIds).map(id => {
+      const { lead, detail } = REASONS[id];
+      return {
+        lead: writeParagraph(pick(lead[nextTone()])),
+        detail: writeParagraph(pick(detail))
+      };
+    }),
+    context: () => shuffle(CONTEXT).map(writeParagraph),
+    request: () => {
+      const tone = TONES[nextTone()];
+      const requests = [pick(tone.request)];
+      if (includeStations) requests.push(pick(tone.stations));
+      if (includePrivate) requests.push(pick(tone.private));
+      return [writeParagraph(requests.join(" "))];
+    },
+    closing: () => [writeParagraph(pick(TONES[nextTone()].closing))]
+  };
+  const paragraphs = Object.fromEntries(order.map(section => [section, sections[section]()]));
+  const { reasons, context } = paragraphs;
+
+  let detailCount = reasons.length;
+  let contextCount = 1;
+  function renderDraft() {
+    const visible = {
+      ...paragraphs,
+      reasons: reasons.map(({ lead, detail }, index) => index < detailCount ? `${lead} ${detail}` : lead),
+      context: context.slice(0, contextCount)
+    };
+    return order.flatMap(section => visible[section]).join("\n\n");
+  }
+
+  let draft = renderDraft();
+  if (draft.length > MAX_LENGTH) {
+    contextCount = 0;
+    draft = renderDraft();
+  }
+  while (draft.length > MAX_LENGTH && detailCount > 0) {
+    detailCount--;
+    draft = renderDraft();
+  }
+  while (draft.length < MIN_LENGTH && contextCount < context.length) {
+    contextCount++;
+    draft = renderDraft();
+  }
+  return draft;
+}
+
+REASONS.forEach(({ label }, index) => addCheckbox($("why"), "why", index, label));
+Object.entries(TONES).forEach(([id, { label }]) => addCheckbox($("tone"), "tone", id, label));
+
+$("make").onclick = () => {
+  const reasonIds = checkedValues("why");
+  if (!reasonIds.length) {
+    $("msg").textContent = "이유를 먼저 눌러 주세요.";
+    return;
+  }
+  const text = makeDraft({
+    reasonIds,
+    tones: checkedValues("tone"),
+    own: $("own").value.trim(),
+    includeStations: $("st").checked,
+    includePrivate: $("pv").checked
+  });
+
+  const output = $("out");
+  output.blur();
+  $("own").blur();
+  output.value = text;
+  output.style.height = "auto";
+  output.style.height = `${output.scrollHeight + 4}px`;
+  output.scrollTop = 0;
+  $("msg").textContent = `의견서 작성되었습니다. 공백 포함 ${text.length}자입니다. 아래 글을 읽어 보세요.`;
+  $("msg").scrollIntoView();
 };
 $("copy").onclick=async()=>{
  const o=$("out");if(!o.value){$("msg").textContent="먼저 의견서를 만들어 주세요.";return}
